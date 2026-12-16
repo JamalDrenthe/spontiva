@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Menu, X, LogIn, UserPlus, LayoutDashboard, LogOut, ShieldAlert, Sparkles } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Menu, X, LayoutDashboard, Sparkles } from 'lucide-react';
 import { PageView } from '../types';
 import { useAuth } from '../AuthContext';
 
@@ -17,6 +17,7 @@ const Navbar: React.FC<NavbarProps> = ({
   onSectionClick, 
   onOpenAuth 
 }) => {
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { currentUser, logout, isAdmin } = useAuth();
@@ -28,6 +29,17 @@ const Navbar: React.FC<NavbarProps> = ({
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      setIsOpen(false);
+      menuButtonRef.current?.focus();
+    };
+    document.addEventListener("keydown", dismiss);
+    return () => document.removeEventListener("keydown", dismiss);
+  }, [isOpen]);
 
   const handleNavClick = (href: string) => {
     setIsOpen(false);
@@ -60,120 +72,30 @@ const Navbar: React.FC<NavbarProps> = ({
         <div className="flex justify-between h-20 items-center">
           
           {/* Logo */}
-          <div className="flex-shrink-0 flex items-center cursor-pointer group" onClick={handleLogoClick}>
+          <button type="button" className="flex-shrink-0 flex items-center cursor-pointer group" onClick={handleLogoClick}>
             <img 
               src="/spontiva-full-logo.svg" 
               alt="Spontiva - TIME GAP CASHFLOW" 
               className="h-8 sm:h-10 w-auto transition-transform group-hover:scale-105"
             />
-          </div>
+          </button>
 
-          {/* Desktop Menu */}
-          <div className="hidden lg:flex items-center space-x-6">
-            {menuItems.map((item) => (
-              <button
-                key={item.label}
-                onClick={item.action}
-                className={`px-2.5 py-2 text-xs sm:text-sm font-semibold transition-all hover:-translate-y-0.5 rounded-lg ${
-                  item.active
-                    ? 'text-teal-700 bg-teal-50/80 font-bold'
-                    : 'text-slate-600 hover:text-teal-600'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-
-            {/* Auth Buttons */}
-            <div className="flex items-center space-x-2 pl-3 border-l border-slate-200">
-              {currentUser ? (
-                <>
-                  <button
-                    onClick={() => onNavigate('dashboard')}
-                    className="flex items-center space-x-2 bg-teal-50 hover:bg-teal-100 text-teal-800 px-3.5 py-2 rounded-xl text-xs font-bold border border-teal-200 transition-all hover:-translate-y-0.5 shadow-sm"
-                  >
-                    <LayoutDashboard size={15} className="text-teal-600" />
-                    <span>Dashboard</span>
-                    {isAdmin && (
-                      <span className="bg-purple-600 text-white text-[10px] px-1.5 py-0.2 rounded-full font-bold ml-1">
-                        Admin
-                      </span>
-                    )}
-                  </button>
-
-                  <button
-                    onClick={logout}
-                    title="Uitloggen"
-                    className="text-slate-400 hover:text-rose-600 p-2 rounded-lg hover:bg-rose-50 transition-colors"
-                  >
-                    <LogOut size={16} />
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    onClick={() => onOpenAuth('login')}
-                    className="text-slate-700 hover:text-slate-900 font-semibold px-3 py-2 text-xs rounded-xl hover:bg-slate-100 transition-colors flex items-center space-x-1.5"
-                  >
-                    <LogIn size={14} className="text-slate-500" />
-                    <span>Inloggen</span>
-                  </button>
-
-                  <button
-                    onClick={() => onOpenAuth('register')}
-                    className="bg-slate-900 text-white font-semibold px-4 py-2 rounded-xl text-xs hover:bg-slate-800 transition-all shadow-md shadow-slate-900/10 hover:-translate-y-0.5 flex items-center space-x-1.5"
-                  >
-                    <UserPlus size={14} />
-                    <span>Registreren</span>
-                  </button>
-
-                  <button
-                    onClick={() => onOpenAuth('demo')}
-                    className="bg-teal-500/15 hover:bg-teal-500/25 text-teal-800 border border-teal-200 font-bold px-3 py-2 rounded-xl text-xs transition-colors flex items-center space-x-1"
-                    title="Probeer direct een demo account"
-                  >
-                    <Sparkles size={13} className="text-teal-600" />
-                    <span>Demo</span>
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Mobile menu button */}
-          <div className="flex items-center lg:hidden space-x-2">
-            {!currentUser && (
-              <button
-                onClick={() => onOpenAuth('login')}
-                className="text-xs font-bold text-slate-800 bg-slate-100 px-3 py-1.5 rounded-lg"
-              >
-                Inloggen
-              </button>
-            )}
-            {currentUser && (
-              <button
-                onClick={() => onNavigate('dashboard')}
-                className="text-xs font-bold text-teal-800 bg-teal-100 px-3 py-1.5 rounded-lg flex items-center gap-1"
-              >
-                <LayoutDashboard size={13} />
-                <span>Portal</span>
-              </button>
-            )}
-
-            <button
-              onClick={() => setIsOpen(!isOpen)}
-              className="inline-flex items-center justify-center p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none transition-colors"
-              aria-label="Menu openen"
-            >
-              {isOpen ? <X size={24} /> : <Menu size={24} />}
-            </button>
-          </div>
+          <button
+            ref={menuButtonRef}
+            type="button"
+            onClick={() => setIsOpen((open) => !open)}
+            className="inline-flex items-center justify-center p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 transition-colors"
+            aria-label="Menu"
+            aria-expanded={isOpen}
+            aria-controls="spontiva-navigation"
+          >
+            {isOpen ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
+          </button>
         </div>
       </div>
 
-      {/* Mobile Menu */}
       {isOpen && (
-        <div className="lg:hidden bg-white border-b border-slate-100 absolute w-full shadow-xl">
+        <div id="spontiva-navigation" className="bg-white border-b border-slate-100 absolute w-full shadow-xl max-h-[calc(100dvh-5rem)] overflow-y-auto md:right-8 md:w-80 md:border md:rounded-b-2xl">
           <div className="px-4 pt-2 pb-6 space-y-1.5">
             {menuItems.map((item) => (
               <button
@@ -204,6 +126,7 @@ const Navbar: React.FC<NavbarProps> = ({
                   >
                     <LayoutDashboard size={16} />
                     <span>Naar Dashboard</span>
+                    {isAdmin && <span className="rounded-full bg-purple-700 px-1.5 py-0.5 text-[10px] text-white">Admin</span>}
                   </button>
                   <button 
                     onClick={() => {
